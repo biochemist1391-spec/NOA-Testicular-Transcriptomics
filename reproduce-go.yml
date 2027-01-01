@@ -1,0 +1,22 @@
+name: Reproduce GO enrichment
+on:
+  push:
+  workflow_dispatch:
+jobs:
+  go:
+    runs-on: ubuntu-latest
+    container: bioconductor/bioconductor_docker:RELEASE_3_20
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install packages
+        run: Rscript -e 'BiocManager::install(c("clusterProfiler","org.Hs.eg.db","AnnotationDbi"), ask=FALSE, update=FALSE); for (p in c("clusterProfiler","org.Hs.eg.db","AnnotationDbi")) library(p, character.only=TRUE)'
+      - name: Run enrichment
+        run: Rscript scripts/02_go_enrichment.R
+      - name: Compare with reported tables
+        run: Rscript scripts/03_compare_go.R
+      - name: Save results
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: go-results
+          path: results/
